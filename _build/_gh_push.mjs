@@ -36,7 +36,7 @@ const DRY = process.argv.includes('--dry-run');
 const API = 'https://api.github.com';
 
 // ── 待推目录 ───────────────────────────────────────────────────────────
-const INCLUDE_DIRS = ['src', 'public', 'scripts', '_build'];
+const INCLUDE_DIRS = ['src', 'public', 'scripts', '_build', '.github'];
 const SKIP_DIRS = new Set([
   'node_modules',
   'dist',
@@ -51,6 +51,7 @@ const SKIP_FILE_RE = /\.(tsbuildinfo|log|tmp)$/;
 
 // 根目录下要一起推的零散文件
 const ROOT_FILES = [
+  '.gitignore',
   '.nvmrc',
   '.prettierignore',
   '.prettierrc.json',
@@ -61,6 +62,9 @@ const ROOT_FILES = [
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'postcss.config.js',
+  'CHANGELOG.md',
+  'CONTRIBUTING.md',
+  'README_整合说明.md',
   'tailwind.config.js',
   'tsconfig.app.json',
   'tsconfig.json',
@@ -94,6 +98,8 @@ function walk(dir, acc = []) {
       }
       // 推送脚本的本地缓存（blob sha 对照表），不进仓库
       if (name === '_gh_blob_cache.json') continue;
+      // 上传辅助脚本（内容是 README 的内嵌副本），不进仓库
+      if (name === '_upload_script.js') continue;
       acc.push(p);
     }
   }

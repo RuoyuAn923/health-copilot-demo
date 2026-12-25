@@ -1,0 +1,62 @@
+# 依赖
+node_modules/
+**/node_modules/
+
+# 构建产物
+dist/
+**/dist/
+*.tsbuildinfo
+**/*.tsbuildinfo
+*.local
+
+# 本地工具与运行副本（不是项目源码）
+_tools/
+_local_run/
+
+# ── 原始健康数据：含个人标识，一律不入版本库 ──
+# 原始穿戴导出（账号 ID、出生日期、性别、身高体重）放在工程目录之外。
+# 前端只依赖脱敏后的周期聚合结果，没有原始数据也能照常运行。
+# 下面两条挡住「有人把导出目录拷进工程」的情况。
+# 导出目录一律在 `健康数据分析/` 下（里面按受试者再分一层，设备导出目录名各异）。
+**/健康数据分析/
+**/extract_*/
+
+# 编辑器与系统
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+
+# 日志
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+
+# 测试与覆盖率
+coverage/
+**/coverage/
+.vitest/
+
+# Python 管线产物
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# 改动前的备份快照（含改前源码，不入库）
+_build/backup/
+
+# esbuild 打包的中间产物（含源码快照，不入库）
+_build/**/*.cjs
+
+# 推送脚本的本地中间产物
+_build/_gh_blob_cache.json
+_build/_upload_script.js
+_build/brand_rules.local.json

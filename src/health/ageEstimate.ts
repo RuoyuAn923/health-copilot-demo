@@ -10,13 +10,13 @@
  *   它仍可作为「由生理信号做粗分档」的辅助口径；现在不接进界面。
  *
  * ══ 为什么给「区间」而不是点估计（历史口径，仅供将来参考）══
- * 本批只有 D（zlc）有真实出生日期（1999-07-16，在其数据周期 2025-09 时 26.2 岁），
+ * 本批只有 D（zlc）登记了出生日期（属原始档案字段，不入库；其数据周期落在 20–29 档），
  * 是唯一的校验点。1 个校验点不足以拟合任何多参数模型（那样不可证伪），
  * 所以这里只做**单信号、10 岁一档**的粗分档。
  *
  * ══ 信号选择：深睡占比 ══
  * 成人深睡占比随年龄下降是文献里相对稳的一条量级关系，
- * 且 D 这一位能校验通过（深睡占比 30.2% → 落在 20–29 档，与真实 26.2 岁一致）。
+ * 且 D 这一位能校验通过（深睡占比 30.2% → 落在 20–29 档，与登记年龄段一致）。
  *
  * 其余信号在本批数据里要么缺失、要么互相矛盾，因此**不参与**：
  *   · VO2max：只有 zzh / huanghexiao / zhuyonggang 的原始导出里有，
@@ -170,7 +170,7 @@ export function deepSleepStats(person: {
   return { deepPct: (deepSum / sleepSum) * 100, nights };
 }
 
-/* ---------- 出生日期（唯一校验点） ---------- */
+/* ---------- 出生日期（原始档案字段，不入库） ---------- */
 
 export interface SubjectBirth {
   /** 出生日期 YYYY-MM-DD */
@@ -181,16 +181,16 @@ export interface SubjectBirth {
 }
 
 /**
- * 已知的真实出生日期（**只用于校验**，产品界面里只写「实际年龄」与对照结论）。
+ * 已知的真实出生日期 —— **默认留空**。
  *
- * ⚠️ 只有 D（zlc）的 member_profile.csv 里有真实出生日期：
- *    Sex=male, Birth=1999-07-16, Height=169, Weight=65
- *    其余 6 位：导出文件里 profile 字段全空（E）、只有表头（C），
- *              或完全不含档案字段（A/B/G/F）。
+ * ⚠️ 出生日期与账号 ID、性别、身高体重同属**直接标识**，按数据口径不进版本库
+ *    （见 README「原始数据不在版本库里」）。常模对照只需要**年龄段**，
+ *    那部分已脱敏并登记在 src/health/subjectProfile.ts。
+ *
+ *    本地要做「估算 vs 实际」的校验时，在下面按本地档案补一行即可，
+ *    但**提交前确认这一行没被带上**（本文件的改动一律不进版本库）。
  */
-export const SUBJECT_BIRTHS: Record<string, SubjectBirth> = {
-  D: { birth: '1999-07-16', sex: '男', source: '受试者档案导出（member_profile）' },
-};
+export const SUBJECT_BIRTHS: Record<string, SubjectBirth> = {};
 
 const DAYS_PER_YEAR = 365.2425;
 

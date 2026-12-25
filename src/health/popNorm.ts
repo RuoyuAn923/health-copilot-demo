@@ -24,7 +24,7 @@
 import { viewOf } from './model';
 import type { PersonView } from './model';
 import type { WindowKey } from './window';
-import { ageAt, ageBandLabel, ageBandOf, profileOf, type AgeBandKey } from './subjectProfile';
+import { ageBandLabel, bandOf, type AgeBandKey } from './subjectProfile';
 
 /* ---------- 来源清单 ---------- */
 
@@ -133,9 +133,8 @@ interface Bound {
 }
 
 interface NormCtx {
-  age: number | null;
   band: AgeBandKey | null;
-  /** 是否登记过出生日期 */
+  /** 是否登记过年龄段（登记了才切同龄常模） */
   ageKnown: boolean;
 }
 
@@ -458,9 +457,7 @@ function judge(value: number, b: Bound): { verdict: NormVerdict; gap: number | n
 export interface NormComparison {
   code: string;
   windowKey: WindowKey;
-  /** 统计期末年龄（未登记为 null） */
-  age: number | null;
-  /** 年龄档（未登记为 null） */
+  /** 年龄档（未登记为 null → 走成人总体常模） */
   band: AgeBandKey | null;
   /** 参考人群的一句话说明 */
   refLabel: string;
@@ -473,10 +470,8 @@ export interface NormComparison {
 
 export function buildNormComparison(code: string, windowKey: WindowKey): NormComparison {
   const view = viewOf(code, windowKey);
-  const profile = profileOf(code);
-  const age = ageAt(code, view.person.period.end);
-  const band = ageBandOf(age);
-  const ctx: NormCtx = { age, band, ageKnown: profile.birthDate != null };
+  const band = bandOf(code);
+  const ctx: NormCtx = { band, ageKnown: band != null };
 
   const rows: NormRowResult[] = [];
   for (const spec of [...ROWS].sort((a, b) => a.order - b.order)) {
@@ -524,7 +519,6 @@ export function buildNormComparison(code: string, windowKey: WindowKey): NormCom
   return {
     code,
     windowKey,
-    age,
     band,
     refLabel,
     rows,

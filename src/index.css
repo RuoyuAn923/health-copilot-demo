@@ -1,0 +1,669 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 全局字号档位：1 = 标准，1.12 = 大，1.25 = 特大（建议文档 4.1 整体放大字号与间距） */
+  --fs: 1;
+  /* 设备字号系数：车机 1，手机 0.8。
+     同一套 rem 阶梯（车机正文 24px），按设备整体缩放（手机正文 19px，
+     最小档 16px）。由 App 依据 viewport 设置。 */
+  --fs-device: 1;
+
+  /* ── 日间座舱色阶：暖白底，避免纯白眩光 ──────────────────────────────
+     对比度已实测（WCAG AA 正文 ≥4.5:1，图形 ≥3:1）：
+       --cockpit-text   on canvas 16.51:1
+       --cockpit-muted  on canvas  5.02:1
+       --cockpit-notice on canvas  4.64:1
+       --cockpit-risk   on canvas  5.98:1
+     ⚠️ #6B7280 仅 4.47:1，不达标，禁用。 */
+  /* ══ 旧语义变量 → 新色板（别名层）══════════════════════════
+     下面这一组是历史遗留的 `--cockpit-*` 变量名。
+     保留它们是为了**不改 300+ 处调用点**就能换色 ——
+     全部指向新色板对应的 token，所以旧代码自动变新配色。
+
+     ⚠️ 变量的替换是惰性的：`--cockpit-brand: var(--hc-brand)` 在
+     浅色下解析成浅色主色，在 `.dark` 下解析成深色主色 —— 前提是
+     下面 `.dark` 块里也重定义了这组别名。 */
+  --cockpit-canvas: var(--hc-canvas);
+  --cockpit-card: var(--hc-card);
+  --cockpit-sunken: var(--hc-sunken);
+  --cockpit-border: var(--hc-line);
+  --cockpit-text: var(--hc-ink);
+  --cockpit-muted: var(--hc-ink-mute);
+  --cockpit-muted-soft: var(--hc-ink-soft);
+  --cockpit-soft: var(--hc-ink-soft);
+  --cockpit-line: var(--hc-line);
+
+  --cockpit-brand: var(--hc-brand);
+  --cockpit-brand-deep: var(--hc-brand-hover);
+  --cockpit-brand-tint: var(--hc-brand-tint);
+  --cockpit-notice: var(--hc-notice);
+  --cockpit-notice-tint: #fef3c7;
+  --cockpit-risk: var(--hc-risk);
+  --cockpit-risk-tint: #fee2e2;
+
+  /* 数据色（浅色版）：图形元素需 ≥3:1 */
+  --data-1: var(--hc-data-1);
+  --data-2: var(--hc-data-2);
+  --data-3: var(--hc-data-3);
+  --data-4: var(--hc-violet-decor);
+
+  --medical-blue: var(--hc-brand);
+  --medical-teal: var(--hc-data-1);
+
+  /* 青绿强调色：新色板里青色是主色族，用主色的深浅两档 */
+  --cockpit-teal: var(--hc-brand-ink);
+  --cockpit-teal-bg: var(--hc-brand);
+
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --radius-pill: 999px;
+
+  /* ══════════════════════════════════════════════════════════════
+     ★ 新色板（2026-12-22 第四阶段）—— 青蓝为主，紫色仅装饰
+
+     依据：用户提供的实车机参考照片，用 extract-ref-colors.py 做 HSV 分簇取色，
+     量出强调色簇全部落在**色相 205–220°、饱和 0.46–0.79** ——
+     即「蓝 → 蓝紫 → 紫」的同一色相带家族，不是一个孤立色。
+     画面冷色像素 63.5% vs 暖色 14.5%。
+
+     按用户要求把青色加进来并让它占比更大：色相带扩到
+     **202° 青 → 214° 蓝 → 230° 紫**，紫色降级为纯装饰。
+
+     ⚠️ 一条硬约束（实测）：纯青 190° 作文字只有 3.41:1，
+     当按钮底白字同样不达标 —— 所以**青色不能当主按钮底**。
+     青的落点是三处（这样青色反而更多、更显眼）：
+       图表数据色 1 / 面板渐变的大头 / 药丸浅底。
+
+     全部对比度经 WCAG 公式实算（画布 #F2F7FB 与白底各验一次）。
+     ══════════════════════════════════════════════════════════════ */
+
+  /* 主色阶 —— 青→蓝。紫色完全不参与。 */
+  --hc-brand: #1d6ea5; /* 204° 主按钮底 / 选中态，白字 5.5:1 */
+  --hc-brand-hover: #175a8a; /* 按下态，白底 7.3:1 */
+  --hc-brand-blue: #2568c1; /* 214° 蓝段，渐变终点 / 次级强调 */
+  --hc-brand-ink: #1a6089; /* 青色文字级强调，画布 6.3:1 */
+  --hc-brand-tint: #e7f2f9; /* 品牌浅底（药丸 / 标签） */
+
+  /* 紫色 —— 纯装饰。三条硬约束：
+     ⛔ 禁作文字色（#7B6FE8 在白底仅 3.5:1）
+     ⛔ 禁作按钮底（医疗感过重）
+     ⛔ 禁作数据主色（只能排第三） */
+  --hc-violet-decor: #7b6fe8;
+  --hc-violet-soft: #edeafb;
+  --hc-violet-tint: #f3f0fd;
+
+  /* 面板渐变 —— 青 55% → 蓝 30% → 紫 15% */
+  --hc-panel-gradient: linear-gradient(120deg, #d6eef8 0%, #cfe4f8 30%, #e6e1f8 70%, #f0e5f7 100%);
+
+  /* 表面
+     ⚠️ 第五阶段实测：画布 #F2F7FB vs 卡片 #FFFFFF 的对比度只有 1.08
+     （人眼分辨阈值约 1.10）→ 卡片「不明显」。画布加深到 #E9EFF6 后
+     对比度升到约 1.15，卡片才浮得起来。 */
+  --hc-canvas: #e9eff6; /* 带青的冷灰蓝（第五阶段加深） */
+  --hc-card: #ffffff;
+  --hc-sunken: #e3ebf3;
+  --hc-line: #d3e0eb;
+
+  /* 文字 4 档 —— 再淡一档就跌破 4.5:1（#98A2B3 仅 2.40:1），
+     所以更弱的层级靠位置 + 图标区分，不靠更淡的颜色。
+
+     ⚠️ 第七阶段新增 --hc-ink-mid：
+        实测维度卡里 **4 个语义层挤在同一个颜色** rgb(52,64,84) ——
+        权重 / 参与计算 / 指标名 / 指标说明。
+        指标名是标签、说明是解释，两者必须能分开，
+        但说明也不能掉到最弱一档（元数据档，4.6:1 是给数字用的）。
+        所以在 soft(9.7:1) 和 mute(4.6:1) 之间开一档 **mid(7.2:1)**。 */
+  --hc-ink: #101828; /* 主 画布 16.4:1 */
+  --hc-ink-soft: #344054; /* 标签 / 正文 画布 9.7:1 */
+  --hc-ink-mid: #475467; /* 解释 / 说明 画布 7.2:1（第七阶段新增） */
+  --hc-ink-mute: #667085; /* 次要 / 元数据 画布 4.6:1 */
+
+  /* 语义色 */
+  --hc-vital: #0e7490; /* 正常 / 健康数据 青 5.0:1 */
+  --hc-notice: #b54708; /* 需关注 橙 5.0:1 —— 只做短标签 */
+  --hc-notice-tint: #fef3c7;
+  --hc-risk: #b42318; /* 建议就医 红 6.1:1 */
+  --hc-risk-tint: #fee2e2;
+
+  /* 图表数据色（图形 ≥3:1），紫排第三 */
+  --hc-data-1: #208eb6; /* 青 3.75:1 */
+  --hc-data-2: #2568c1; /* 蓝 5.5:1 */
+  --hc-data-3: #6c5ce7; /* 紫 4.9:1 */
+
+  /* 两级阴影 —— 卡片靠阴影定义边界，描边只留给次级分区。
+     （实测：改造前 border 630 处 vs shadow-sm 70 处，90% 靠描边 → 平面无层次）
+     ⚠️ 第五阶段实测：原来 α=0.05/0.06 太淡，卡片看着还是「平」。
+     提到 0.08/0.10 后卡片才有浮起感。 */
+  --hc-shadow-card: 0 1px 3px rgba(16, 24, 40, 0.08), 0 4px 16px rgba(16, 24, 40, 0.1);
+  --hc-shadow-pop: 0 16px 48px rgba(16, 24, 40, 0.16);
+}
+
+.dark {
+  /* 夜间座舱色阶：单独定义，不做日间色值直接翻转（建议文档 4.2 第 5 条）
+     ⚠️ 旧的 `--cockpit-*` 硬编码值已删除 —— 现在统一走下面的别名层，
+     指向新色板的深色值（别名定义在 .dark 块末尾）。 */
+
+  /* ══ 新色板 · 深色模式 ══
+     深色下主色要更亮更饱和才达标（浅色的 #1D6EA5 在 #0E1219 上只有 3.32:1）。 */
+  --hc-brand: #38bdf8; /* 青 8.8:1 on #0E1219 */
+  --hc-brand-hover: #7dd3fc;
+  --hc-brand-blue: #5b8def; /* 蓝 5.8:1 */
+  --hc-brand-ink: #67e8f9; /* 青文字 12.9:1 */
+  --hc-brand-tint: #123044;
+
+  --hc-violet-decor: #a78bfa; /* 紫 6.9:1 */
+  --hc-violet-soft: #241f47;
+  --hc-violet-tint: #1a1733;
+
+  --hc-panel-gradient: linear-gradient(120deg, #0d2c3d 0%, #122846 30%, #1d1f4a 70%, #2a1f3d 100%);
+
+  /* 深色画布同步加深（第五阶段：与浅色保持同样的层次差） */
+  --hc-canvas: #0a0e14;
+  --hc-card: #161b24;
+  --hc-sunken: #0b0f16;
+  --hc-line: #2b3949;
+
+  --hc-ink: #f2f5f9;
+  --hc-ink-soft: #c3cbd8;
+  --hc-ink-mid: #a6b0c0; /* 解释 / 说明（第七阶段新增，与浅色同层次） */
+  --hc-ink-mute: #8b97a8;
+
+  --hc-vital: #38bdf8;
+  --hc-notice: #fbbf24;
+  --hc-notice-tint: #451a03;
+  --hc-risk: #f87171;
+  --hc-risk-tint: #450a0a;
+
+  --hc-data-1: #22d3ee;
+  --hc-data-2: #5b8def;
+  --hc-data-3: #a78bfa;
+
+  /* 深色阴影同步加重（第五阶段） */
+  --hc-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.45);
+  --hc-shadow-pop: 0 16px 48px rgba(0, 0, 0, 0.55);
+
+  /* ── 深色专用变量 ──────────────────────────────────────────
+     TSX 里写的是 `isDark ? 'var(--hc-d-line)' : 'var(--hc-line)'` 这种形式。
+     深色版的色值和浅色版不同，所以要在这里重新指向。
+     （在 :root 里写会解析成浅色值 —— 深色模式下就取不到深色值了。） */
+  --hc-d-brand: var(--hc-brand);
+  --hc-d-brand-blue: var(--hc-brand-blue);
+  --hc-d-brand-ink: var(--hc-brand-ink);
+  --hc-d-canvas: var(--hc-canvas);
+  --hc-d-card: var(--hc-card);
+  --hc-d-data-1: var(--hc-data-1);
+  --hc-d-ink: var(--hc-ink);
+  --hc-d-ink-mute: var(--hc-ink-mute);
+  --hc-d-ink-soft: var(--hc-ink-soft);
+  --hc-d-ink-mid: var(--hc-ink-mid);
+  --hc-d-line: var(--hc-line);
+  --hc-d-notice: var(--hc-notice);
+  --hc-d-risk: var(--hc-risk);
+  --hc-d-sunken: var(--hc-sunken);
+  --hc-d-violet-decor: var(--hc-violet-decor);
+  --hc-d-vital: var(--hc-vital);
+
+  /* ══ 旧语义变量 → 新色板（深色版别名）═════════════════════
+     浅色 :root 里也定义了一组同样的别名，所以旧代码不用改
+     就能自动跟着日夜切换。 */
+  --cockpit-canvas: var(--hc-canvas);
+  --cockpit-card: var(--hc-card);
+  --cockpit-sunken: var(--hc-sunken);
+  --cockpit-border: var(--hc-line);
+  --cockpit-text: var(--hc-ink);
+  --cockpit-muted: var(--hc-ink-mute);
+  --cockpit-muted-soft: var(--hc-ink-soft);
+  --cockpit-soft: var(--hc-ink-soft);
+  --cockpit-line: var(--hc-line);
+
+  --cockpit-brand: var(--hc-brand);
+  --cockpit-brand-deep: var(--hc-brand-hover);
+  --cockpit-brand-tint: var(--hc-brand-tint);
+  --cockpit-notice: var(--hc-notice);
+  --cockpit-notice-tint: #451a03;
+  --cockpit-risk: var(--hc-risk);
+  --cockpit-risk-tint: #450a0a;
+
+  --data-1: var(--hc-data-1);
+  --data-2: var(--hc-data-2);
+  --data-3: var(--hc-data-3);
+  --data-4: var(--hc-violet-decor);
+
+  --medical-blue: var(--hc-brand);
+  --medical-teal: var(--hc-data-1);
+
+  --cockpit-teal: var(--hc-brand-ink);
+  --cockpit-teal-bg: var(--hc-brand);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Tailwind 透明度修饰符的替代方案（自动生成 · 请勿手改）
+
+   ⚠️ Tailwind 3.x 的 `/NN` 修饰符（bg-hc-brand/10）**不适用于 var() 颜色** ——
+   它靠 `<alpha-value>` 占位符替换，var() 里没有占位符可替换，
+   所以规则**静默不生成**（实测产物里一条 `bg-hc-brand/12` 都没有）。
+   表现是：元素背景变透明 / 继承到别处的底色。
+
+   解法：用原生 CSS 的 color-mix() 自己实现，同名类覆盖 Tailwind 的空缺。
+   浏览器支持：Chrome 111+ / Safari 16.2+ / Firefox 113+
+   （车机是 Chromium 内核，实测 1234 版，满足）。
+
+   本块由 scripts/gen-alpha-utilities.py 生成。
+   ══════════════════════════════════════════════════════════════ */
+
+@layer utilities {
+  .bg-hc-brand\/10 {
+    background-color: color-mix(in srgb, var(--hc-brand) 10%, transparent);
+  }
+  .bg-hc-brand\/12 {
+    background-color: color-mix(in srgb, var(--hc-brand) 12%, transparent);
+  }
+  .bg-hc-brand\/15 {
+    background-color: color-mix(in srgb, var(--hc-brand) 15%, transparent);
+  }
+  .bg-hc-brand\/20 {
+    background-color: color-mix(in srgb, var(--hc-brand) 20%, transparent);
+  }
+  .bg-hc-brand\/25 {
+    background-color: color-mix(in srgb, var(--hc-brand) 25%, transparent);
+  }
+  .bg-hc-brand\/5 {
+    background-color: color-mix(in srgb, var(--hc-brand) 5%, transparent);
+  }
+  .bg-hc-brand\/75 {
+    background-color: color-mix(in srgb, var(--hc-brand) 75%, transparent);
+  }
+  .bg-hc-brand\/8 {
+    background-color: color-mix(in srgb, var(--hc-brand) 8%, transparent);
+  }
+  .bg-hc-card\/90 {
+    background-color: color-mix(in srgb, var(--hc-card) 90%, transparent);
+  }
+  .bg-hc-card\/92 {
+    background-color: color-mix(in srgb, var(--hc-card) 92%, transparent);
+  }
+  .bg-hc-d-canvas\/40 {
+    background-color: color-mix(in srgb, var(--hc-d-canvas) 40%, transparent);
+  }
+  .bg-hc-d-canvas\/50 {
+    background-color: color-mix(in srgb, var(--hc-d-canvas) 50%, transparent);
+  }
+  .bg-hc-d-canvas\/60 {
+    background-color: color-mix(in srgb, var(--hc-d-canvas) 60%, transparent);
+  }
+  .bg-hc-d-canvas\/70 {
+    background-color: color-mix(in srgb, var(--hc-d-canvas) 70%, transparent);
+  }
+  .bg-hc-d-canvas\/80 {
+    background-color: color-mix(in srgb, var(--hc-d-canvas) 80%, transparent);
+  }
+  .bg-hc-d-canvas\/95 {
+    background-color: color-mix(in srgb, var(--hc-d-canvas) 95%, transparent);
+  }
+  .bg-hc-d-card\/85 {
+    background-color: color-mix(in srgb, var(--hc-d-card) 85%, transparent);
+  }
+  .bg-hc-d-card\/95 {
+    background-color: color-mix(in srgb, var(--hc-d-card) 95%, transparent);
+  }
+  .bg-hc-sunken\/70 {
+    background-color: color-mix(in srgb, var(--hc-sunken) 70%, transparent);
+  }
+  .border-hc-brand\/15 {
+    border-color: color-mix(in srgb, var(--hc-brand) 15%, transparent);
+  }
+  .border-hc-brand\/20 {
+    border-color: color-mix(in srgb, var(--hc-brand) 20%, transparent);
+  }
+  .border-hc-brand\/25 {
+    border-color: color-mix(in srgb, var(--hc-brand) 25%, transparent);
+  }
+  .border-hc-brand\/30 {
+    border-color: color-mix(in srgb, var(--hc-brand) 30%, transparent);
+  }
+  .border-hc-brand\/50 {
+    border-color: color-mix(in srgb, var(--hc-brand) 50%, transparent);
+  }
+  .border-hc-brand-ink\/25 {
+    border-color: color-mix(in srgb, var(--hc-brand-ink) 25%, transparent);
+  }
+  .border-hc-brand-ink\/30 {
+    border-color: color-mix(in srgb, var(--hc-brand-ink) 30%, transparent);
+  }
+  .border-hc-brand-ink\/35 {
+    border-color: color-mix(in srgb, var(--hc-brand-ink) 35%, transparent);
+  }
+  .border-hc-brand-ink\/40 {
+    border-color: color-mix(in srgb, var(--hc-brand-ink) 40%, transparent);
+  }
+  .border-hc-brand-ink\/50 {
+    border-color: color-mix(in srgb, var(--hc-brand-ink) 50%, transparent);
+  }
+  .border-hc-d-line\/60 {
+    border-color: color-mix(in srgb, var(--hc-d-line) 60%, transparent);
+  }
+  .ring-hc-brand\/25 {
+    --tw-ring-color: color-mix(in srgb, var(--hc-brand) 25%, transparent);
+  }
+}
+@layer base {
+  html {
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+    /* rem 基准随字号档位与设备系数缩放，Tailwind 的 rem 字号与间距一并放大 */
+    font-size: calc(16px * var(--fs) * var(--fs-device));
+    background-color: var(--cockpit-canvas);
+    color: var(--cockpit-text);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ── 外侧产品栏（PresenterBar）──────────────────────────────────
+   它是**浏览器 chrome**，不在设备屏内 —— 字号不该跟着车机屏走。
+   车机正文 24px 用在工具栏上会撑成两行（实测 1680px 窗口都放不下），
+   按钮高 39px、字 22px，看着像老年机。
+
+   这里给它一个独立的小字号基准。⚠️ 不能用 rem —— rem 相对 html font-size，
+   改 html 基准它就跟着变，等于没隔离。
+   所以这里用 **em**：em 相对元素自身的 font-size，天然形成独立尺度。
+
+   基准 13px（浏览器工具栏常规 13–14px / 控件高 28–32px）：
+     标签 12px · 正文 13px · 药丸/标题 13px · 数值 14px
+   之前只覆盖了 text-xs/sm/base/lg，漏了 note/tag/body/title/value/hero
+   六个语义档 —— 那批就是「老年机」的来源。
+
+   ⚠️ 第四阶段：Tailwind 的 text-xs/sm/base 档位已重排（22/24/26px），
+   这里按**相对比例**重新折算。
+
+   ⚠️⚠️ **比例必须保持和改版前一致** —— 这套数值是按
+   「工具栏内容 1643px 放得进 1680px 窗口」实测校准的，
+   容器查询的三个阈值（1560 / 1460 / 1300px）也依赖它。
+   改版时把 text-sm 从 1em 提到 1.08em、text-base 从 1.08em 提到 1.15em，
+   结果 1280px 窗口下 scrollW=1289 > clientW=1280，
+   最右端的「收起演示顶栏」被裁掉 9px。
+   → 恢复改版前的比例，语义档按同一比例映射。 */
+.hc-outer-toolbar {
+  font-size: 13px;
+}
+
+.hc-outer-toolbar .text-xs {
+  font-size: 1em;
+}
+.hc-outer-toolbar .text-sm {
+  font-size: 1em;
+}
+.hc-outer-toolbar .text-base {
+  font-size: 1.08em;
+}
+.hc-outer-toolbar .text-lg {
+  font-size: 1.23em;
+}
+/* ── 语义档（之前漏掉的那些）──
+   按同一比例映射：meta/tag 最弱 → note → body → verdict → title → value → hero
+
+   ⚠️ 第六阶段：原来 text-xs 和 text-sm **都是 1em**，
+   加上语义档最小只到 0.92em —— 实测整个外侧栏 **19 个文本全是 13px**，
+   只有「加粗」这一个区分维度。
+   现在把档位拉开：
+     0.85em（11px）最弱   副标题
+     0.92em（12px）弱     meta / tag（二级入口、徽标）
+     1em   （13px）基准   note / body / text-xs / text-sm
+     1.08em（14px）       verdict
+     1.23em（16px）       title（品牌名）
+   ⚠️ 仍然受「1643px 放得进 1680px」校准约束，
+   改完必须跑 probe-bar.js 验 8 个宽度。 */
+.hc-outer-toolbar .text-meta {
+  font-size: 0.85em;
+}
+.hc-outer-toolbar .text-tag {
+  font-size: 0.92em;
+}
+.hc-outer-toolbar .text-note {
+  font-size: 1em;
+}
+.hc-outer-toolbar .text-body {
+  font-size: 1.08em;
+}
+.hc-outer-toolbar .text-verdict {
+  font-size: 1.15em;
+}
+.hc-outer-toolbar .text-title {
+  font-size: 1.23em;
+}
+.hc-outer-toolbar .text-value {
+  font-size: 1.6em;
+}
+.hc-outer-toolbar .text-hero {
+  font-size: 2em;
+}
+
+/* 工具栏的内边距也要缩 —— rem 跟车机屏走会撑成两行。
+   这里把常用档位按 13px 基准重算（px-4 = 3rem → 24px 等价）。 */
+.hc-outer-toolbar .px-4 {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+.hc-outer-toolbar .px-2\.5 {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+.hc-outer-toolbar .px-2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+.hc-outer-toolbar .px-1\.5 {
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+}
+.hc-outer-toolbar .py-2\.5 {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+.hc-outer-toolbar .py-2 {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.hc-outer-toolbar .py-1\.5 {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.hc-outer-toolbar .py-1 {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+.hc-outer-toolbar .p-2 {
+  padding: 0.25rem;
+}
+.hc-outer-toolbar .p-1\.5 {
+  padding: 0.1875rem;
+}
+.hc-outer-toolbar .p-1 {
+  padding: 0.125rem;
+}
+.hc-outer-toolbar .p-0\.5 {
+  padding: 0.0625rem;
+}
+.hc-outer-toolbar .gap-2\.5 {
+  gap: 0.5rem;
+}
+.hc-outer-toolbar .gap-2 {
+  gap: 0.375rem;
+}
+.hc-outer-toolbar .gap-1\.5 {
+  gap: 0.25rem;
+}
+.hc-outer-toolbar .gap-1 {
+  gap: 0.1875rem;
+}
+
+/* ── 外侧栏的响应式收纳 ────────────────────────────────────────
+   问题：工具栏内容固定 1643px，`flex-nowrap` 不让它收缩。
+   窗口 <1680px 时右端被**裁掉且无法滚动到**（overflowX: visible）——
+   实测 1440px 裁 5 个控件、1280px 裁 6 个，等于功能消失。
+
+   解法：用**容器查询**按工具栏自身宽度分三档，
+   逐级收起「最不重要」的控件，而不是让它们被裁掉。
+
+   为什么用容器查询而不是媒体查询：
+   工具栏宽度 ≠ 视口宽度（还要减去侧边栏等），
+   而且媒体查询是按视口算的，和实际可用空间对不上。
+
+   收起优先级（从后往前依次收起）：
+     1. 品牌副标题        （最不重要）
+     2. 「行程报告」文字   （图标还在）
+     3. 「RFI」文字        （图标还在）
+     4. 视角切换按钮组    （折成下拉，功能不丢）
+   最后收起到「更多」抽屉（字号/视口/日夜/引擎/座舱温度）。 */
+.hc-outer-toolbar {
+  container-type: inline-size;
+  container-name: hctoolbar;
+}
+
+/* < 1560px：先收品牌副标题 */
+@container hctoolbar (max-width: 1560px) {
+  .hc-bar-brand-sub {
+    display: none !important;
+  }
+}
+
+/* < 1460px：再收各按钮的文字标签，只留图标。
+   ⚠️ 阈值要留够余量 —— 实测内容宽 1446px，1440px 窗口刚好差 6px
+   就会把最右端的「收起演示顶栏」裁掉。 */
+@container hctoolbar (max-width: 1460px) {
+  .hc-bar-label-optional {
+    display: none !important;
+  }
+}
+
+/* < 1300px：把「设备矩阵」这类次要入口收进「更多」抽屉的视觉层级 ——
+   图标保留，但去掉边框，减少视觉宽度 */
+@container hctoolbar (max-width: 1300px) {
+  .hc-bar-compact-icon {
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+  }
+}
+
+/* 顶栏「数据源」：7 位受试者 + 主驾一律用下拉框。
+   原来宽屏铺一排按钮，7 个名字把顶栏撑得很挤，也不好一眼看清当前是谁。
+   下拉里每一项带姓名与周期，切换后就地生效。 */
+.hc-bar-perspective-select {
+  display: block;
+}
+.hc-outer-toolbar .gap-0\.5 {
+  gap: 0.125rem;
+}
+
+/* ── 车机顶栏状态条 ───────────────────────────────────────────
+   顶栏是**状态条**，不是内容区 —— 22px 的正文级字号让 FACE ID 按钮
+   撑到 91px 高，挤掉了下方内容。
+   这里给独立的小字号（16px 基准）：正文 17px、标签 15px。
+   ⚠️ 同样用 em（相对自身 font-size），与 html 基准解耦。 */
+.hc-car-topbar {
+  font-size: 16px;
+}
+
+.hc-car-topbar .text-xs {
+  font-size: 0.9375em;
+}
+.hc-car-topbar .text-sm {
+  font-size: 1.0625em;
+}
+.hc-car-topbar .text-note {
+  font-size: 1em;
+}
+.hc-car-topbar .px-2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+.hc-car-topbar .px-2\.5 {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+.hc-car-topbar .py-0\.5 {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+.hc-car-topbar .py-2\.5 {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+.hc-car-topbar .gap-2 {
+  gap: 0.5rem;
+}
+.hc-car-topbar .gap-2\.5 {
+  gap: 0.625rem;
+}
+.hc-car-topbar .gap-1 {
+  gap: 0.25rem;
+}
+
+/* ── 浅色底上的 slate 文字对比度兜底 ──────────────────────────────
+   Tailwind 的 slate-400 (#94A3B8) 在白底上只有 2.34:1、
+   slate-500 (#64748B) 在 slate-100 上只有 4.34:1 —— 都不达标。
+
+   这里统一抬高这两档（只影响浅色模式，深色模式本来就是亮色）：
+     slate-400 → --hc-ink-mute  (白底 4.6:1)
+     slate-500 → --hc-ink-soft  (白底 9.7:1)
+   ⚠️ 只在 .hc-screen 内生效 —— 外侧产品栏是浏览器 chrome，
+      不受车内可读性下限约束。
+
+   ⚠️ 第四阶段修订：原来这里是**硬编码** `#5F6B7A` / `#556070`，
+   绕过了色板迁移 —— 实测报告页 151 处文字（占 54%）走这条规则，
+   导致新色板的 --hc-ink-mute / --hc-ink-soft 根本没生效，
+   同时出现「两个几乎一样的灰」和「新旧色并存」。
+   现在指向 token，跟着色板走。 */
+.hc-screen .text-slate-400 {
+  color: var(--hc-ink-mute);
+}
+.hc-screen .text-slate-500 {
+  color: var(--hc-ink-soft);
+}
+.dark .hc-screen .text-slate-400,
+.dark .hc-screen .text-slate-500 {
+  color: inherit;
+}
+
+/* 字号硬性下限：任何可见文字 ≥20px（车机）/ 13.3px（手机）。
+   历史遗留的 9/10/11px 任意值字号类在此统一抬到 20px（= 元数据档），
+   并随 --fs / --fs-device 缩放。
+
+   ⚠️ 第四阶段修订：原注释写「层级不再靠字号表达，改由颜色 + 位置 + 图标承担」，
+   但实测三个维度都没落地 ——
+     颜色只有 2 档（报告页 151 个 #556070 + 86 个 #0F172A = 85%），
+     位置/图标也没建立。
+   结果就是 84% 的文字挤在 20px，「看不出重点」。
+
+   现在改为**字号 + 字重 + 颜色 + 间距四个维度一起**表达层级：
+     20px 元数据 / 22px 标签 / 24px 正文 / 28px 结论 / 34px 标题 / 52px 主数值
+   20px 仍是硬下限（车机可读性），但它现在是**元数据专用档**，
+   正文级内容一律 ≥24px。 */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[10.5px\],
+.text-\[11px\] {
+  font-size: calc(20px * var(--fs) * var(--fs-device));
+}
+
+/* 细腻滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}

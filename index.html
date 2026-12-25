@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover：让页面延伸到刘海/Home 条区域，
+         再由 CSS 的 env(safe-area-inset-*) 把内容让出来。
+         少了这个参数，env() 恒为 0，安全区适配不生效。 -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no"
+    />
+    <!-- 主题色：真机上让系统 UI（状态栏文字）与 App 背景一致 -->
+    <meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E1525" media="(prefers-color-scheme: dark)" />
+    <title>健康管家 · HealthCopilot | 中国科学院杭州医学研究所 × 小鹏汽车</title>
+  </head>
+  <body class="bg-[#F7F6F2] text-slate-900 antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

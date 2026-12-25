@@ -1,0 +1,120 @@
+/**
+ * 健康管家设计系统 · 状态层
+ *
+ * 统一状态系统：每个数据组件都必须实现这 7 个状态。
+ * 优先级：error > loading > empty > not-judged > partial > missing > normal
+ *
+ * 存在原因：7 位受试者的数据类型从 5 种到 41 种不等，
+ * 「无数据」是常态不是例外 —— 空状态必须是一等公民，不是错误处理的边角料。
+ */
+
+/* ── 斜纹：表达「这里没有数据」────────────────────────────────────────
+   灰色会被误读成「零」或「差」，斜纹明确区分。
+   ⚠️ 用 repeating-linear-gradient 而非 background-image + SVG，
+      避免在深浅色下需要两套资源。 */
+.hc-stripe {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--cockpit-line) 0,
+    var(--cockpit-line) 2px,
+    transparent 2px,
+    transparent 8px
+  );
+}
+
+/* ── 骨架屏：与内容同形，不用转圈 ─────────────────────────────────────
+   转圈在行车时是持续动效，分散注意力。扫光 1.6s 线性。 */
+.hc-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--cockpit-sunken);
+  border-radius: 6px;
+}
+.hc-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(90deg, transparent, var(--cockpit-line), transparent);
+  animation: hc-sweep 1.6s linear infinite;
+}
+@keyframes hc-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-skeleton::after {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* ── 缺测：虚线框 ───────────────────────────────────────────────────── */
+.hc-missing {
+  border: 1px dashed var(--cockpit-border);
+  background: transparent;
+}
+
+/* ── 焦点环：键盘可达性 ─────────────────────────────────────────────── */
+.hc-focus:focus-visible {
+  outline: 2px solid var(--cockpit-brand);
+  outline-offset: 2px;
+}
+
+/* ── 状态药丸 ───────────────────────────────────────────────────────── */
+.hc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border-radius: var(--radius-pill);
+  padding: 0.25em 0.8em;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hc-pill-ok {
+  background-color: var(--cockpit-brand-tint);
+  color: var(--cockpit-brand);
+}
+.hc-pill-notice {
+  background-color: var(--cockpit-notice-tint);
+  color: var(--cockpit-notice);
+}
+.hc-pill-risk {
+  background-color: var(--cockpit-risk-tint);
+  color: var(--cockpit-risk);
+}
+.hc-pill-ghost {
+  background-color: var(--cockpit-sunken);
+  color: var(--cockpit-muted);
+}
+/* 深色下浅底药丸的文字对比度已实测：brand 8.65 / notice 8.97 / risk 5.84 */
+
+/* ── 趋势图线型：实线=本周，虚线=上周 ─────────────────────────────────
+   灰度相邻差不足 8 的组合靠线型区分，不靠颜色单独承载信息。 */
+.hc-series-solid {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hc-series-dashed {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 5 4;
+}
+
+/* ── 基线带：主色 alpha 填充 + 描边 ─────────────────────────────────
+   与底色差仅 1.21:1，是「上下文不是信号」的刻意低对比，
+   靠 1px 描边保证可感知。 */
+.hc-band {
+  opacity: 0.14;
+}
+.hc-band-edge {
+  fill: none;
+  stroke-width: 1;
+  opacity: 0.3;
+}

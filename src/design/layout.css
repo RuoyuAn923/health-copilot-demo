@@ -1,0 +1,451 @@
+/* ═══════════════════════════════════════════════════════════════════
+   容器查询 + 响应式布局基础设施
+
+   为什么用容器查询而不是媒体查询：
+   DeviceFrame 把内容渲染在 358px 宽的框里，但 CSS 媒体查询评估的是
+   **浏览器窗口宽度**。在 1911px 的窗口里看手机框时，媒体查询会命中
+   `lg:`（≥1024px），于是 5 张指标卡挤进 358px，每张只有 62px，
+   文字全部截断。真机（390px 视口）反而正常。
+
+   容器查询让布局看**内容实际占多宽**，与外层窗口无关。
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 设备框内容区：声明为查询容器 */
+.hc-frame-body,
+.hc-content,
+.hc-page {
+  container-type: inline-size;
+  container-name: hc;
+}
+
+/* 设备屏幕整体（包含 app-bar / 内容区 / 底部 tab）。
+   触控目标与栅格都按这个容器的宽度判定 —— 它才是「用户看到的屏幕」。 */
+.hc-screen {
+  container-type: inline-size;
+  container-name: hcscreen;
+}
+
+/* 页面内容主区 */
+.hc-page {
+  container-type: inline-size;
+  container-name: hc;
+}
+
+/* ── 响应式表格 ──────────────────────────────────────────────────
+   宽容器 → 表格；窄容器 → 卡片列表。
+   不用横向滚动：手机上重要信息常被藏在右侧，体验差。 */
+.hc-rt {
+  container-type: inline-size;
+}
+
+.hc-rt-table {
+  display: block;
+  overflow-x: auto;
+}
+
+.hc-rt-cards {
+  display: none;
+}
+
+.hc-rt-card {
+  border: 1px solid var(--cockpit-border);
+  border-radius: 12px;
+  background: var(--cockpit-card);
+  padding: 12px 14px;
+}
+
+.hc-rt-card + .hc-rt-card {
+  margin-top: 8px;
+}
+
+.hc-rt-card-title {
+  /* 1.125rem = 车机 18px（随 --fs-device 缩放，手机 14.4px） */
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--cockpit-text);
+  margin-bottom: 6px;
+}
+
+.hc-rt-card-rows {
+  display: grid;
+  gap: 4px;
+}
+
+.hc-rt-card-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.hc-rt-card-row dt {
+  /* 1.125rem = 车机 18px（手机 14.4px） */
+  font-size: 1.125rem;
+  color: var(--cockpit-muted);
+}
+
+.hc-rt-card-row dd {
+  font-size: 1.125rem;
+  color: var(--cockpit-soft);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 容器 <640px：切到卡片列表 */
+@container (max-width: 639px) {
+  .hc-rt-table {
+    display: none;
+  }
+  .hc-rt-cards {
+    display: block;
+  }
+}
+
+/* ── 栅格：按容器宽度而非窗口宽度决定列数 ──────────────────────
+   .hc-grid-auto 是**容器**（container-type: inline-size），
+   列数由外层的 .hc-grid-wrap（也是容器）决定 —— 容器不能查询自己，
+   所以断点写在 .hc-grid-wrap 上。
+
+   用法：
+     <div className="hc-grid-wrap">
+       <div className="hc-grid-auto hc-cols-5"> ... </div>
+     </div>
+   hc-cols-N 表示「容器够宽时的列数」，不够宽时自动降列。 */
+.hc-grid-wrap {
+  container-type: inline-size;
+  container-name: hcgrid;
+}
+
+.hc-grid-auto {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+/* 容器 ≥320px：2 列
+   手机竖屏内容区布局宽 358px，扣掉边距约 340px —— 能放 2 列（每列 ~165px），
+   但放不下 5 列。1 列会把 165px 的卡片拉成 340px，一行只放一张，太散。 */
+@container hcgrid (min-width: 320px) {
+  .hc-grid-auto.hc-cols-2,
+  .hc-grid-auto.hc-cols-3,
+  .hc-grid-auto.hc-cols-4,
+  .hc-grid-auto.hc-cols-5,
+  .hc-grid-auto.hc-cols-6,
+  .hc-grid-auto.hc-cols-8 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── hc-cols-1：窄容器保持 1 列 ─────────────────────────────────
+   第五阶段实测：数据源卡（标题 + 说明 + 状态药丸）在手机框里
+   2 列时每列只剩 55px，「未接入车端行程数据」被压成竖排。
+
+   hc-cols-1 的语义是「容器够宽（≥520px）才分列，否则始终 1 列」——
+   用于内部文字较长的卡片。 */
+@container hcgrid (min-width: 520px) {
+  .hc-grid-auto.hc-cols-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container hcgrid (min-width: 760px) {
+  .hc-grid-auto.hc-cols-1 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ── hc-cols-wide：宽卡专用 —— 窄容器始终 1 列 ─────────────────
+   ⚠️ 第七阶段 G-6（实测：手机竖屏 386px）
+
+   手机上总览页的「健康模块」卡（心血管稳态 / 自主神经与压力 / …）在
+   2 列栅格下每列只有 188px，装不下「图标 + 标题 + 状态药丸」：
+
+     图标 30 + gap 8 + 标题 37.9 + gap 8 + 药丸 99.2 = 188
+                                             ↑ 「建议关注」18px×4 字占 53%
+
+   标题只剩 37.9px = 26px 字号 × 1.46 字/行 → **每行只放 1 个字 → 竖排**
+   实测「自主神经与压力」26px 宽 37.9px 高 223.9px 7 行。
+
+   而且药丸 whitespace-nowrap 撑到 right=387.3 > 视口 386px
+   → 外层出现**横向滚动条**。
+
+   修法：这类**标题长 + 带药丸**的卡在容器 <520px 时一律 1 列。
+   1 列时内容宽 ~350px：图标 30 + 标题 182 + 药丸 72 = 300 ✓ 放得下。
+
+   ⚠️ 用容器查询而不是媒体查询 —— 媒体查询评估**浏览器窗口**
+   （演示时 1680px），会误判成宽屏（第五阶段踩过这个坑）。 */
+.hc-grid-auto.hc-cols-wide {
+  grid-template-columns: 1fr;
+}
+@container hcgrid (min-width: 520px) {
+  .hc-grid-auto.hc-cols-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container hcgrid (min-width: 900px) {
+  .hc-grid-auto.hc-cols-wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 容器 ≥640px：3 列 */
+@container hcgrid (min-width: 640px) {
+  .hc-grid-auto.hc-cols-3,
+  .hc-grid-auto.hc-cols-5,
+  .hc-grid-auto.hc-cols-6,
+  .hc-grid-auto.hc-cols-8 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 容器 ≥900px：4 列
+   车机逻辑宽 1200px，扣掉侧栏 224px 与内边距约 950px —— 4 列每列 ~230px，
+   「心血管与心率」在 20px 字号下能完整显示。 */
+@container hcgrid (min-width: 900px) {
+  .hc-grid-auto.hc-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hc-grid-auto.hc-cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  /* 8 维度条在 900–1180px 之间先给 4 列（2 行），标题才放得下 */
+  .hc-grid-auto.hc-cols-8 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 容器 ≥1080px：6 列 */
+@container hcgrid (min-width: 1080px) {
+  .hc-grid-auto.hc-cols-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* 容器 ≥1180px：8 列（维度状态条用的就是这个档） */
+@container hcgrid (min-width: 1180px) {
+  .hc-grid-auto.hc-cols-8 {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+/* ── 跨列 ───────────────────────────────────────────────────────
+   替代 `sm:col-span-2`（媒体查询）—— 同样会在演示框里误命中。
+
+   语义：「容器够宽时这一项占满整行，否则与其它项并列」。
+   窄屏（<640px）时 hc-cols-3 是 2 列，跨列会让它占 2 列 = 整行；
+   宽屏（≥640px）时 3 列，跨列 = 3 列 = 整行。
+   所以两种情况都是整行，用 grid-column: 1 / -1 最直接。 */
+.hc-col-span-full {
+  grid-column: 1 / -1;
+}
+
+/* ── 卡片标题按容器宽度降级 ─────────────────────────────────────
+   ⚠️ 第六阶段：卡片标题提到 text-verdict（30px）后，
+   在演示框手机（451px）里「安卓可穿戴融合（智能手表）」、
+   「体检报告与既往病史档案」会**折成两行**（实测 2 处）。
+
+   注意：不能用媒体查询 —— 它评估**浏览器窗口**宽度（演示时 1680px），
+   不是设备框宽度，媒体查询会误判成宽屏而不降级。
+   这里用容器查询：窄容器降到 text-emph（26px），宽容器用 text-verdict（30px）。
+
+   用法：<h3 class="hc-card-title">…</h3>
+   （父级需要有 hc-grid-wrap 或 .hc-container 才能作为查询容器） */
+.hc-card-title {
+  font-size: 1.625rem; /* 26px = text-emph */
+  line-height: 1.5;
+  font-weight: 700;
+}
+@container hcgrid (min-width: 640px) {
+  .hc-card-title {
+    font-size: 1.875rem; /* 30px = text-verdict */
+    line-height: 1.55;
+  }
+}
+
+/* 窄容器再降一档到 22px ——
+   实测手机框 451px 里，标题 + 图标 + 状态药丸/按钮挤一行，
+   标题只剩 256px，「安卓可穿戴融合（智能手表）」会折成 2 行，
+   「一键连接融合」按钮也被挤成 2 行（「一键连接融」/「合」）。
+   按钮已改成 flex-wrap（窄时换到下一行），标题再加一档保险。 */
+@container hcgrid (max-width: 520px) {
+  .hc-card-title {
+    font-size: 1.375rem; /* 22px */
+    line-height: 1.45;
+  }
+}
+
+/* 窄容器：标题块独占一行，图标缩小 ——
+   ⚠️ 实测**演示框**里（不是真机 452px 视口）：
+   两列栅格下每张卡只有 ~350px，图标 + 标题 + 按钮挤一行，
+   标题被压成 3 行（「安卓可穿戴融合（智」/「能手表）」）。
+   原因：flex-wrap 只在**整体放不下**时才换行，而按钮 shrink-0，
+   标题块 flex-1 min-w-0 会被压到极窄而不是换行。
+   修法：窄容器下标题块改**整行**（flex-basis 100%），图标缩小。 */
+@container hcgrid (max-width: 520px) {
+  .hc-card-head {
+    flex-wrap: wrap;
+  }
+  .hc-card-head > .hc-card-head-main {
+    flex-basis: 100%;
+  }
+  .hc-card-head-icon {
+    padding: 0.4rem;
+  }
+  .hc-card-head-icon > svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+/* ── 窄容器降级：hc-cols-3 在 <640px 时降到 2 列 ───────────────
+   上面的 @container 只定义了 ≥320px → 2 列。
+   这里给 hc-cols-3 补一条 ≥640px → 3 列（已在上面定义），
+   同时保证 <320px 时是 1 列（.hc-grid-auto 默认）。 */
+
+/* ── 触控目标下限 ───────────────────────────────────────────────
+   车机 56px、手机 44px。用 CSS 约束而非逐个改，避免漏。
+
+   ⚠️ 必须用**容器查询**而不是媒体查询：
+   设备框内容只有 386px 宽，但媒体查询看的是浏览器窗口宽度。
+   在 1911px 的桌面窗口里看手机框时，媒体查询会误判成宽屏，
+   触控目标约束就完全不生效 —— 这正是之前 min-h 失效的原因。
+
+   手机视口下所有按钮/链接至少 44px 高：
+   实测字号缩放后文字按钮只有 27–28px 高，手指点不中。
+   宽度不强制 —— 窄按钮（41×20 的「看明细」）拉宽会挤布局，只保证高度可点。 */
+.hc-touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* 车机视口：抬到 56px */
+@media (min-width: 768px) {
+  .hc-touch-target {
+    min-height: 56px;
+    min-width: 56px;
+  }
+}
+
+/* 手机容器（<520px）：按容器宽度而非窗口宽度判定。
+   用 .hc-screen（整个手机屏，含 app-bar 与底部 tab）。 */
+@container hcscreen (max-width: 519px) {
+  /* 文字型按钮：保证高度可点（不强制宽度，避免撑破布局） */
+  button,
+  a,
+  [role='button'] {
+    min-height: 44px;
+  }
+
+  /* 图标型按钮：宽高都要够，手指点得准 */
+  button[data-hc-icon],
+  a[data-hc-icon],
+  [role='button'][data-hc-icon] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* 设备框**外部**的演示工具栏（PresenterBar）。
+   它不在设备屏内，用媒体查询按真实窗口宽度判定 ——
+   真机上整个窗口就是手机屏，窗口宽度 = 屏宽度，判定成立。 */
+@media (max-width: 767px) {
+  .hc-outer-toolbar button[data-hc-icon] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ── 依据类说明：允许换行，不再 truncate ────────────────────────
+   「依据：睡眠时长低于成人每晚常见建议区间」这类信息是结论的理由，
+   截断等于把理由藏起来。 */
+.hc-reason {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+/* ── 安全区适配（刘海 / Home 条）──────────────────────────────
+   真机上：
+     - 顶部刘海区（iPhone 14 约 47px）会挡住 App 顶栏
+     - 底部 Home 条（约 34px）会挡住底部 tab 栏
+     - 横屏时刘海在侧边
+
+   env(safe-area-inset-*) 在浏览器里返回真实内边距；
+   没有内边距时（桌面/演示框）回落到 0。
+
+   ⚠️ 这些 class **接管**元素的 padding（不再叠加 Tailwind 的 px-*/
+py-*），
+  基础量写死在
+  --hc-base-*
+  里。原因是同为单类选择器时，
+  CSS
+  加载顺序决定胜负
+  ——
+  直接写
+  padding-left
+  会把
+  px-4
+  抹成
+  0（实测踩过）。
+  所以：用了
+  hc-safe-*
+  的元素就不要再写
+  px-*/py-*。
+  */
+  :root {
+  --hc-safe-top: env(safe-area-inset-top, 0px);
+  --hc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --hc-safe-left: env(safe-area-inset-left, 0px);
+  --hc-safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* 顶部安全区：内容下移，背景色铺满整个安全区 */
+.hc-safe-top {
+  padding-top: calc(var(--hc-safe-top) + var(--hc-base-top, 0px));
+}
+
+/* 底部安全区：Home 条之上留空，背景铺满 */
+.hc-safe-bottom {
+  padding-bottom: calc(var(--hc-safe-bottom) + var(--hc-base-bottom, 0px));
+}
+
+/* 左右安全区（横屏时刘海在侧边） */
+.hc-safe-x {
+  padding-left: calc(var(--hc-safe-left) + var(--hc-base-x, 0px));
+  padding-right: calc(var(--hc-safe-right) + var(--hc-base-x, 0px));
+}
+
+/* 只有左侧安全区（横屏、刘海在左边） */
+.hc-safe-left {
+  padding-left: calc(var(--hc-safe-left) + var(--hc-base-left, 0px));
+}
+
+/* 底部 tab 栏：Home 条之上。基础 12px 是原本 pb-4 的量级。 */
+.hc-tab-safe {
+  padding-bottom: calc(var(--hc-safe-bottom) + 12px);
+}
+
+/* ── Tooltip：口径说明浮层 ───────────────────────────────────────
+   触发器是 button，Esc 可关，焦点移出自动关。 */
+.hc-tip {
+  animation: hc-tip-in 0.12s ease-out;
+}
+
+@keyframes hc-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-tip {
+    animation: none;
+  }
+}

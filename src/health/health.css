@@ -1,0 +1,520 @@
+/*
+ * 「周期健康评分」站点那套页面的样式，**整体收进 .hc-site 作用域**。
+ *
+ * 为什么加作用域：
+ * 主应用（车机 demo）有自己的色阶、字号阶梯与暗色模式，
+ * 而站点那套页面是自带一套浅色暖白底 + 青绿强调的独立视觉。
+ * 两套变量（--cockpit-*）与类名（.card / .panel / .bg-slate-200 …）同名，
+ * 直接全局引入会互相覆盖 —— 这里把站点样式全部限定在 .hc-site 内：
+ *   · :root 里的变量 → .hc-site 作用域（不碰主应用的 :root）
+ *   · html / body 的底色与背景图 → .hc-site 容器（不碰主应用的画布）
+ *   · 所有类名加 .hc-site 前缀（主应用的同名类不受影响）
+ *
+ * 作用域内固定用站点的浅色色阶：主应用的暗色模式会把 --cockpit-text 换成浅色，
+ * 而这里的卡片是白底 —— 浅字压白底会读不出来，所以作用域自己把 --cockpit-* 定回浅色值。
+ */
+
+/* 本文件单独被 Vite 处理：@layer components 必须有对应的 @tailwind 指令。
+   Tailwind 的 components 层本身是空的（主应用的组件都是 React + 工具类），
+   这里只是给 @layer components 一个落点 —— 规则仍进 components 层，
+   所以主应用的 utilities 层照旧能覆盖同优先级的工具类。 */
+@tailwind components;
+
+.hc-site {
+  /* 站点自己的色阶（作用域内固定浅色）
+     底色改成浅蓝，与主 demo 的画布（--hc-canvas）同一色阶，
+     让健康分析这一块看起来就是 demo 的一部分，而不是外挂的另一个站点。 */
+  --cockpit-canvas: #e9eff6;
+  --cockpit-card: #ffffff;
+  --cockpit-border: #d3e0eb;
+  --cockpit-text: #0f172a;
+  --cockpit-muted: #5f6b7a;
+  --cockpit-muted-soft: #4a5568;
+  --medical-blue: #073a78;
+  --medical-teal: #0d9488;
+
+  /* 冷蓝中性：替代 slate 的冷灰，卡片与描边跟主 demo 同一套 */
+  --surf-50: #f2f7fc;
+  --surf-100: #e8f0f8;
+  --surf-200: #d3e0eb;
+  --surf-300: #c2d5e6;
+
+  /* 玻璃层：半透明白 + 背景模糊 + 一圈高光边 */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -28px rgba(15, 23, 42, 0.28);
+  --shadow-lift: 0 1px 2px rgba(15, 23, 42, 0.05), 0 26px 46px -26px rgba(15, 23, 42, 0.34);
+  --ease-out: cubic-bezier(0.22, 0.8, 0.26, 1);
+
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--cockpit-text);
+  background-color: var(--cockpit-canvas);
+
+  /* 容器查询基准。
+     站点页面原本按**浏览器窗口宽度**分栏（Tailwind 的 sm:/lg:/xl:），
+     但在主应用里页面是渲染在设备框内的：车机逻辑宽 1200px、内容区约 904px，
+     手机 380px —— 窗口宽度（演示时 1600px）与内容宽度完全不对，
+     于是窗口断点会「以为」自己很宽，把两栏/三栏/四栏硬塞进很窄的内容区。
+
+     这里把 `.hc-site` 声明成查询容器，后面的分栏规则改成按**内容实际宽度**判断。 */
+  container-type: inline-size;
+  container-name: hcsite;
+}
+
+/* ── 分栏：把 Tailwind 的窗口断点换成容器断点 ──────────────────────────
+   车机内容区 ≈904px，手机 ≈340px。
+   另外主应用的正文是 20px（站点原本 14px），一列要宽 1.4 倍才装得下同样的内容，
+   所以列数比站点少一档（站点 4 列 → 这里 2 列）。 */
+.hc-site .hc-ov-grid,
+.hc-site .hc-ov-dims,
+.hc-site .hc-rp-2,
+.hc-site .hc-rp-3,
+.hc-site .hc-rp-4 {
+  grid-template-columns: 1fr;
+}
+
+/* 站点原本用 xl:col-span-2 让某个小节跨两列。
+   单列布局下它会凭空撑出一条隐式列，所以这里先复位，容器够宽时再放行。 */
+.hc-site .hc-rp-span-2 {
+  grid-column: auto;
+}
+
+@container hcsite (min-width: 780px) {
+  /* 总览：需要关注 | 维度卡 */
+  .hc-site .hc-ov-grid {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  }
+
+  .hc-site .hc-ov-dims {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hc-site .hc-rp-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hc-site .hc-rp-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hc-site .hc-rp-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 报告页里跨两列的小节：两列布局下才允许跨列 */
+  .hc-site .hc-rp-span-2 {
+    grid-column: span 2;
+  }
+}
+
+@container hcsite (min-width: 1180px) {
+  .hc-site .hc-rp-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .hc-site .hc-rp-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 首屏主卡内部：文字与总分环。内容够宽才并排，否则上下堆叠。 */
+.hc-site .hc-ov-hero {
+  flex-direction: column;
+}
+
+.hc-site .hc-ov-ring {
+  width: auto;
+}
+
+@container hcsite (min-width: 620px) {
+  .hc-site .hc-ov-hero {
+    flex-direction: row;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .hc-site .hc-ov-ring {
+    width: 260px;
+  }
+}
+
+/* 统计窗口切换（整周期 / 近 14 天 / 近 7 天）：
+   默认（窄屏、手机竖排）留在流里，居中排在总分环上方；
+   内容够宽时脱离流，贴到首屏主卡的右上角 —— 那里正好是总分环的正上方，
+   不再和左侧文字抢同一块空间。 */
+.hc-site .hc-ov-tabs {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+@container hcsite (min-width: 780px) {
+  .hc-site .hc-ov-tabs {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    z-index: 1;
+    margin-bottom: 0;
+    justify-content: flex-end;
+  }
+}
+
+/* 页面底色：顶部两团极淡的光，给整屏一点纵深（作用域内，不影响主应用画布） */
+.hc-site {
+  background-image:
+    radial-gradient(1100px 520px at 8% -12%, rgba(29, 110, 165, 0.08), transparent 62%),
+    radial-gradient(900px 460px at 100% -6%, rgba(29, 110, 165, 0.06), transparent 58%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+@layer components {
+  /* 顶部受试者切换：分段控件 */
+  .hc-site .seg-btn {
+    @apply rounded-pill px-3 py-1.5 text-tag font-semibold text-ink-soft transition;
+  }
+
+  .hc-site .seg-btn[aria-selected='true'] {
+    @apply bg-white text-[#0D9488] shadow-sm;
+  }
+
+  /* 左侧页签 */
+  .hc-site .tab-btn {
+    @apply rounded-pill border border-[#D3E0EB] bg-white/80 px-3.5 py-1.5 text-body font-semibold text-ink-soft transition;
+  }
+
+  .hc-site .tab-btn[aria-selected='true'] {
+    @apply border-[#0D9488] bg-[#0D9488] text-white;
+  }
+
+  .hc-site .capsule-primary {
+    @apply inline-flex h-10 items-center justify-center gap-1.5 rounded-pill bg-[#0D9488] px-4 text-body font-semibold text-white shadow-sm transition duration-200 hover:bg-[#0F766E];
+  }
+
+  .hc-site .capsule-secondary {
+    @apply inline-flex h-10 items-center justify-center gap-1.5 rounded-pill border border-[#D3E0EB] bg-white/90 px-4 text-body font-semibold text-ink-soft shadow-sm transition duration-200 hover:border-[#0D9488]/40 hover:text-[#0D9488];
+  }
+
+  .hc-site .metric-card {
+    @apply relative flex flex-col rounded-[18px] border border-[#D3E0EB] bg-white p-3.5 text-left shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md;
+  }
+
+  .hc-site .icon-btn {
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-[#E8F0F8];
+  }
+
+  .hc-site .chat-bubble-a {
+    @apply max-w-[94%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-note leading-relaxed text-ink shadow-sm;
+  }
+
+  .hc-site .chat-bubble-u {
+    @apply ml-auto max-w-[86%] rounded-2xl rounded-tr-sm bg-[#0D9488] px-3 py-2 text-note leading-relaxed text-white;
+  }
+
+  .hc-site .chat-chip {
+    @apply rounded-pill border border-[#D3E0EB] bg-white px-2.5 py-1 text-left text-tag text-ink-soft transition hover:border-[#0D9488] hover:text-[#0D9488];
+  }
+}
+
+/* 玻璃卡：半透明 + 背景模糊 + 高光边，板块之间靠层次而不是重边框区分 */
+.hc-site .glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* 顶栏与吸顶条：更实一点的玻璃，滚动时下面的内容会透出来但不糊 */
+.hc-site .glass-bar {
+  background: var(--glass-bg-strong);
+  border-bottom: 1px solid rgba(211, 224, 235, 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+
+/* 助手抽屉：与顶栏同一套玻璃写法（原生 backdrop-filter，不依赖工具类） */
+.hc-site .drawer {
+  background: rgba(233, 239, 246, 0.96);
+  border-left: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+
+/* 只读复用组件（报告可视化件）里的冷灰底：只在本站点覆盖成同色阶的暖色，不动只读文件本身 */
+.hc-site .bg-slate-200 {
+  background-color: #d3e0eb;
+}
+
+.hc-site .bg-slate-200\/70 {
+  background-color: rgba(211, 224, 235, 0.7);
+}
+
+.hc-site .bg-slate-100\/70 {
+  background-color: rgba(232, 240, 248, 0.7);
+}
+
+.hc-site .bg-slate-50\/70 {
+  background-color: rgba(242, 247, 252, 0.7);
+}
+
+/* 报告页的章节卡：与首屏同一套玻璃语言，靠层次而不是重边框区分 */
+.hc-site .card {
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.93) 0%, rgba(255, 255, 255, 0.8) 100%);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition:
+    box-shadow 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+
+/* 下载版报告的双栏瀑布流：浏览器按卡片实际高度自动平衡两列，
+   高的卡片独占一列、矮的卡片补到另一列，避免右侧留出大片空白 */
+.hc-site .doc-cols {
+  column-gap: 12px;
+}
+
+.hc-site .doc-col-item {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 768px) {
+  .hc-site .doc-cols {
+    column-count: 2;
+  }
+}
+
+/* 首屏主卡：浅色玻璃 + 两团柔光 + 底部一道波纹，压住整屏的视觉重心但不发蓝 */
+.hc-site .hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(13, 148, 136, 0.12) 0%, rgba(13, 148, 136, 0) 58%),
+    linear-gradient(135deg, #e7f1f8 0%, #eef4fb 46%, #f7fafd 100%);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 26px 52px -34px rgba(13, 148, 136, 0.38);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+
+.hc-site .hero-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(56px);
+  pointer-events: none;
+}
+
+/* 首屏内容卡：比报告页的卡片更轻一层阴影，靠层次而不是重边框区分 */
+.hc-site .panel {
+  border-radius: 22px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.78) 100%);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition:
+    box-shadow 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+
+/* 维度卡（总览用）：顶部状态色条 + 同款轻阴影 */
+.hc-site .dim-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 250, 253, 0.82) 100%);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.35);
+  transition:
+    border-color 0.3s var(--ease-out),
+    box-shadow 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+
+.hc-site .dim-card:hover {
+  border-color: rgba(13, 148, 136, 0.28);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+/* 板块入场：轻微上浮 + 淡入，切换受试者与窗口时不会生硬跳变 */
+@keyframes hc-site-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hc-site .rise {
+  animation: hc-site-rise 0.55s var(--ease-out) both;
+}
+
+.hc-site .rise-1 {
+  animation-delay: 0.04s;
+}
+
+.hc-site .rise-2 {
+  animation-delay: 0.1s;
+}
+
+.hc-site .rise-3 {
+  animation-delay: 0.16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-site .rise,
+  .hc-site .rise-1,
+  .hc-site .rise-2,
+  .hc-site .rise-3 {
+    animation: none;
+  }
+
+  .hc-site .dim-card,
+  .hc-site .panel {
+    transition: none;
+  }
+}
+
+/* 语音条：播报时柱条跳动 */
+.hc-site .eq-bar {
+  transform: scaleY(0.3);
+  transform-origin: bottom;
+}
+
+.hc-site .voice-dock.is-speaking .eq-bar {
+  animation: hc-site-eq 0.9s ease-in-out infinite;
+}
+
+@keyframes hc-site-eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.hc-site [data-speak].is-speaking,
+.hc-site .icon-btn.is-speaking {
+  color: #0d9488;
+  background-color: rgba(13, 148, 136, 0.12);
+}
+
+/* 窄屏：右侧助手变成抽屉 */
+.hc-site .chat-backdrop {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .hc-site .chat-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(420px, 100vw);
+    transform: translateX(104%);
+    transition: transform 0.25s ease;
+  }
+
+  .hc-site [data-chat='open'] .chat-panel {
+    transform: translateX(0);
+  }
+
+  .hc-site [data-chat='open'] .chat-backdrop {
+    display: block;
+  }
+}
+
+/* 字号硬性下限：任何可见文字 ≥13px */
+.hc-site .text-\[9px\],
+.hc-site .text-\[10px\],
+.hc-site .text-\[11px\] {
+  font-size: calc(13px * var(--fs));
+}
+
+/* 横向切换条：隐藏滚动条但仍可滚动 */
+.hc-site .no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hc-site .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 吸顶与锚点偏移。
+   站点原本按「顶栏 + 报告操作条」两级吸顶计算偏移；
+   在主应用里没有站点顶栏，操作条直接吸在滚动容器顶部，
+   所以这里把顶栏那一级去掉，只保留操作条那一级。 */
+.hc-site .sticky-under-header {
+  top: 0;
+}
+
+.hc-site .lg-top-under-bars {
+  top: var(--report-bar-h);
+}
+
+.hc-site .anchor-offset {
+  scroll-margin-top: calc(var(--report-bar-h) + 12px);
+}
+
+@media (min-width: 1024px) {
+  .hc-site .lg-top-under-bars {
+    top: var(--report-bar-h);
+  }
+}
+
+@media print {
+  .hc-site .no-print,
+  .hc-site .chat-panel,
+  .hc-site .chat-backdrop,
+  .hc-site .voice-dock {
+    display: none !important;
+  }
+
+  .hc-site .hero-card {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #d3e0eb;
+  }
+
+  .hc-site .hero-orb,
+  .hc-site .hero-wave {
+    display: none;
+  }
+
+  .hc-site .panel,
+  .hc-site .dim-card,
+  .hc-site .card {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #d3e0eb;
+  }
+
+  .hc-site .glass-bar {
+    background: #ffffff !important;
+    border-bottom: 1px solid #d3e0eb;
+  }
+
+  .hc-site .print-avoid {
+    break-inside: avoid;
+  }
+}
